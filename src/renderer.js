@@ -442,7 +442,8 @@ class JetstoneExplorer {
     this.sortBy = (await window.api.config.get('sortBy')) || 'name';
     this.sortOrder = (await window.api.config.get('sortOrder')) || 'asc';
     this.animationsEnabled = (await window.api.config.get('animationsEnabled')) !== false;
-    this.particlesEnabled = Boolean(await window.api.config.get('particlesEnabled'));
+    const savedParticles = await window.api.config.get('particlesEnabled');
+    this.particlesEnabled = savedParticles === undefined ? true : Boolean(savedParticles);
     this.accentColor = (await window.api.config.get('accentColor')) || '#f5f5f7';
     this.autoCheckUpdates = (await window.api.config.get('autoCheckUpdates')) !== false;
     this.autoDownload = Boolean(await window.api.config.get('autoDownload'));
@@ -528,7 +529,7 @@ class JetstoneExplorer {
     this.elements.themeOptions.forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.theme === this.theme);
     });
-    if (this.particlesEnabled && this.theme === 'winter') {
+    if (this.particlesEnabled) {
       this.startParticles();
     } else {
       this.stopParticles();
@@ -574,7 +575,7 @@ class JetstoneExplorer {
   }
 
   startParticles() {
-    if (!this.particlesEnabled || this.theme !== 'winter') return;
+    if (!this.particlesEnabled) return;
     if (this.animationFrame) return;
 
     const canvas = this.elements.particlesCanvas;
@@ -591,13 +592,13 @@ class JetstoneExplorer {
       window.addEventListener('resize', this.particleResizeHandler);
     }
 
-    this.particles = Array.from({ length: 36 }, () => ({
+    this.particles = Array.from({ length: 90 }, () => ({
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
       size: Math.random() * 1.8 + 0.8,
       speed: Math.random() * 0.35 + 0.15,
       sway: Math.random() * 0.35 - 0.175,
-      opacity: Math.random() * 0.4 + 0.15
+      opacity: Math.random() * 0.5 + 0.35
     }));
 
     const animate = () => {
@@ -693,7 +694,19 @@ class JetstoneExplorer {
   }
 
   formatReleaseNotes(notes) {
-    const text = typeof notes === 'string' ? notes : '';
+    // GitHub sends release notes as HTML ("<p>...</p>"), so strip the
+    // tags and decode entities first, otherwise the raw tags show up
+    // as literal text in the update popup.
+    const raw = typeof notes === 'string' ? notes : '';
+    const text = raw
+      .replace(/<\s*br\s*\/?>/gi, '\n')
+      .replace(/<\/\s*(p|li|h[1-6]|div)\s*>/gi, '\n')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/&amp;/g, '&');
     return text
       .split('\n')
       .map((line) => line.trim())
@@ -1502,7 +1515,7 @@ class JetstoneExplorer {
   setParticles(enabled) {
     this.particlesEnabled = enabled;
     window.api.config.set('particlesEnabled', enabled);
-    if (enabled && this.theme === 'winter') {
+    if (enabled) {
       this.startParticles();
     } else {
       this.stopParticles();

@@ -111,16 +111,17 @@ html, body {
 /* Curved half-oval mistletoe, greenery & pine wreath tucked at top center */
 .top-wreath-container {
   position: absolute;
-  top: -10px;
+  top: 4px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(680px, 74vw);
-  height: 70px;
+  width: 118px;
+  height: 118px;
   pointer-events: none;
-  z-index: 250;
+  z-index: 999;
   display: flex;
   justify-content: center;
-  overflow: hidden;
+  overflow: visible;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.55));
 }
 
 .top-wreath {
@@ -184,7 +185,8 @@ html, body {
 }
 
 .app-title {
-  font-size: 13px;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 12pt;
   font-weight: 700;
   font-style: italic;
   color: var(--text-primary);
@@ -1146,7 +1148,7 @@ html, body {
 
 .delete-list {
   list-style: none;
-  max-height: 150px;
+  max-height: 118px;
   overflow-y: auto;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
