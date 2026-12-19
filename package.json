@@ -1,6 +1,6 @@
 {
   "name": "jetstone-explorer",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "A minimal monochrome file explorer built with Electron",
   "main": "main.js",
   "scripts": {
@@ -44,7 +44,8 @@
         }
       ],
       "icon": "assets/icon.ico",
-      "requestedExecutionLevel": "asInvoker"
+      "requestedExecutionLevel": "asInvoker",
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": false,
@@ -54,15 +55,22 @@
       "shortcutName": "Jetstone Explorer",
       "uninstallDisplayName": "Jetstone Explorer",
       "license": "assets/license.txt",
-      "installerIcon": "assets/icon.ico",
-      "uninstallerIcon": "assets/icon.ico",
-      "installerHeaderIcon": "assets/icon.ico"
+      "installerIcon": false,
+      "uninstallerIcon": false,
+      "installerHeaderIcon": false,
+      "artifactName": "Jetstone-Explorer-Setup-${version}.${ext}"
     },
     "publish": {
       "provider": "github",
       "owner": "NoirBrowser",
       "repo": "jetstoneexplorer"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "assets/icon.ico",
+        "to": "icon.ico"
+      }
+    ]
   },
   "dependencies": {
     "electron-updater": "^6.1.7",

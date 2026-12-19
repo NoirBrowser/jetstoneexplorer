@@ -33,6 +33,22 @@ let mainWindow = null;
 let tray = null;
 let isQuitting = false;
 
+// Only one copy may run. Without this, closing to the tray and reopening
+// spawns a second invisible process, and the updater installer then
+// refuses to replace files that the ghost copy still has open.
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+}
+
 autoUpdater.logger = log;
 autoUpdater.logger.transports.file.level = 'info';
 autoUpdater.autoDownload = Boolean(store.get('autoDownload'));
@@ -135,7 +151,10 @@ function createWindow() {
   });
 
   mainWindow.on('close', (e) => {
-    if (!isQuitting) {
+    // Hide to tray only when a tray icon actually exists. If tray
+    // creation failed, hiding would leave an invisible ghost process
+    // with no way back except Task Manager, so quit for real instead.
+    if (!isQuitting && tray) {
       e.preventDefault();
       mainWindow.hide();
     }
@@ -163,13 +182,24 @@ function createWindow() {
 function createTray() {
   if (tray) return;
 
-  const iconPath = path.join(__dirname, 'assets/icon.ico');
+  // The tray needs a real file on disk. Inside the packaged app,
+  // __dirname points into app.asar, which Windows cannot load an
+  // icon from, so the icon ships as an extraResource beside the asar.
+  const iconPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'icon.ico')
+    : path.join(__dirname, 'assets/icon.ico');
   if (!fs.existsSync(iconPath)) {
     log.warn('Tray icon not found at:', iconPath);
     return;
   }
 
-  tray = new Tray(iconPath);
+  try {
+    tray = new Tray(iconPath);
+  } catch (err) {
+    log.warn('Tray creation failed, close will quit instead of hiding:', err);
+    tray = null;
+    return;
+  }
 
   const contextMenu = Menu.buildFromTemplate([
     {
@@ -195,6 +225,15 @@ function createTray() {
 
   tray.setToolTip('Jetstone Explorer');
   tray.setContextMenu(contextMenu);
+
+  tray.on('click', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
+      mainWindow.focus();
+    } else {
+      createWindow();
+    }
+  });
 
   tray.on('double-click', () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -290,6 +329,10 @@ ipcMain.handle('download-update', async () => {
 
 ipcMain.handle('install-update', async () => {
   isQuitting = true;
+  if (tray) {
+    tray.destroy();
+    tray = null;
+  }
   autoUpdater.quitAndInstall(false, true);
 });
 
